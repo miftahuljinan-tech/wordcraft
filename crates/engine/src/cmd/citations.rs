@@ -12,6 +12,7 @@ use super::references::FieldCode;
 use super::{delete_selection, sel_result};
 use crate::{CmdError, CmdResult, CommandSpec, Selection, Session, p};
 
+mod bib_import;
 mod cross_refs;
 mod generated;
 mod render;
