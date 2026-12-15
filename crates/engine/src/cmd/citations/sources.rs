@@ -33,8 +33,10 @@ fn auto_tag_base(src: &Source) -> String {
     format!("{name}{year}")
 }
 
-/// Manage Sources: applies `add`, `remove` and `import` (in that order) and returns the
-/// document's sources. `import` reads a Word bibliography file (`b:Sources`, #2640).
+/// Manage Sources: applies `add`, `remove`, `import` and `importLibrary` (in that order) and
+/// returns the document's sources. `import` reads a Word bibliography file (`b:Sources`, #2640),
+/// BibTeX or RIS; `importLibrary` takes the text of a JSON list of documents, as an online
+/// reference library gives it.
 pub(super) fn sources(s: &mut Session, v: &Value) -> CmdResult {
     if let Some(a) = v.get("add") {
         add_source(s, a)?;
@@ -44,6 +46,9 @@ pub(super) fn sources(s: &mut Session, v: &Value) -> CmdResult {
     }
     if let Some(path) = p::str(v, "import") {
         import_sources(s, path)?;
+    }
+    if let Some(text) = p::str(v, "importLibrary") {
+        import_library(s, text)?;
     }
     Ok(serde_json::to_value(&s.doc.sources).unwrap_or(Value::Null))
 }
@@ -98,8 +103,18 @@ fn import_sources(s: &mut Session, path: &str) -> Result<(), CmdError> {
     }
 }
 
+/// Adds the sources in the text of a JSON list of library documents that this document does not
+/// have yet.
+fn import_library(s: &mut Session, text: &str) -> Result<(), CmdError> {
+    if text.len() as u64 > MAX_SOURCES_FILE {
+        return Err(CmdError::Failed("the reference library's answer is too large".into()));
+    }
+    let list = super::library_json::parse(text, wordcraft_docx::MAX_SOURCES).map_err(CmdError::Failed)?;
+    merge_sources(s, list);
+    Ok(())
+}
+
 /// Adds the imported sources that this document does not have yet.
-#[cfg(not(target_arch = "wasm32"))]
 fn merge_sources(s: &mut Session, list: Vec<Source>) {
     let mut added = false;
     // The tags and (title, author-or-editor) keys already here, once: an import of thousands

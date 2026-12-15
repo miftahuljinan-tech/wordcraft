@@ -2,8 +2,8 @@ use super::services::Services;
 use super::state::{AutoSaveBlock, PromptSave, keeps_everything};
 use super::{
     DEFAULT_TAB, MAX_DICTIONARY, MAX_RECENT, SaveInFlight, Session, Status, Value, WordApp, applied_font, canvas, chrome, crop, dialogs, documents,
-    file_dialogs, i18n, json, panes, paste_picture, printing, push_recent_font, read_aloud, recent_fonts_from, ribbon, system_clipboard, table_pen,
-    theme, updates_ui, window_ui, windows, zotero,
+    file_dialogs, i18n, json, library_link, panes, paste_picture, printing, push_recent_font, read_aloud, recent_fonts_from, ribbon,
+    system_clipboard, table_pen, theme, updates_ui, window_ui, windows, zotero,
 };
 use craft::platform::clock::monotonic_ms;
 use craft::theme::ComponentSet;
@@ -128,6 +128,7 @@ impl WordApp {
             quit_requested: false,
             autosave: true,
             zotero: zotero::ZoteroLink::default(),
+            library: library_link::LibraryLink::default(),
             ctx: None,
             ime_origin: false,
             user_origin: false,
@@ -409,6 +410,7 @@ impl WordApp {
             }
         }
         zotero::poll(self, ctx);
+        library_link::poll(self, ctx);
         read_aloud::poll(self, ctx);
         self.clear_stale_change_picture();
         let _ = self.poll_file_dialog();

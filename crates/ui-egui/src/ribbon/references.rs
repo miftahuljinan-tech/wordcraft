@@ -101,6 +101,9 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 MenuItem::command(CommandRef::with_params("ui.dialog", json!({"name": "createSource"})))
                     .label(crate::tl!("Add New Source…"))
                     .show(ui);
+                MenuItem::command(CommandRef::with_params("ui.dialog", json!({"name": "referenceLibrary"})))
+                    .label(crate::tl!("Import from online library…"))
+                    .show(ui);
             },
         );
         let current = app.session.bib_style.clone();

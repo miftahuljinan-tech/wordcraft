@@ -9,6 +9,7 @@ use super::{
     printing, push_recent_font, system_clipboard, table_pen, theme, zotero,
 };
 use crate::colors;
+use crate::library_link;
 
 /// The document's own save stamps: zoom, last-modified-by, created, modified and revision.
 type SaveStamps = (Option<wordcraft_doc::Zoom>, String, String, String, u32);
@@ -186,6 +187,12 @@ impl WordApp {
             return r;
         }
         let ctx = self.ctx.clone();
+        if let Some(r) = library_link::command(self, id, &params, ctx.as_ref()) {
+            if let Err(e) = &r {
+                self.status(e.clone());
+            }
+            return r;
+        }
         if let Some(r) = zotero::command(self, id, &params, ctx.as_ref()) {
             if let Err(e) = &r {
                 self.status(e.clone());

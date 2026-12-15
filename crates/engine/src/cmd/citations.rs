@@ -15,6 +15,7 @@ use crate::{CmdError, CmdResult, CommandSpec, Selection, Session, p};
 mod bib_import;
 mod cross_refs;
 mod generated;
+mod library_json;
 mod render;
 mod sources;
 mod styles;

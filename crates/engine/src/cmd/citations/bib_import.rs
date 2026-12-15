@@ -53,7 +53,7 @@ pub(super) fn parse(format: Format, bytes: &[u8], max: usize) -> Vec<Source> {
 const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 /// "5" or "05" or "may" or "May" → "May"; anything else as written.
-fn month_name(raw: &str) -> String {
+pub(super) fn month_name(raw: &str) -> String {
     let raw = raw.trim();
     if let Ok(n) = raw.parse::<usize>()
         && let Some(m) = n.checked_sub(1).and_then(|i| MONTHS.get(i))
@@ -65,7 +65,7 @@ fn month_name(raw: &str) -> String {
 }
 
 /// The first run of four digits ("2020-05-01" → "2020").
-fn year_of(raw: &str) -> String {
+pub(super) fn year_of(raw: &str) -> String {
     let digits: Vec<(usize, char)> = raw.char_indices().collect();
     for w in digits.windows(4) {
         if w.iter().all(|(_, c)| c.is_ascii_digit())
@@ -90,7 +90,7 @@ fn last_first(name: &str) -> String {
 }
 
 /// A DOI without the address in front of it.
-fn bare_doi(raw: &str) -> String {
+pub(super) fn bare_doi(raw: &str) -> String {
     let raw = raw.trim();
     for prefix in ["https://doi.org/", "http://doi.org/", "https://dx.doi.org/", "http://dx.doi.org/", "doi:"] {
         if let Some(rest) = raw.strip_prefix(prefix) {

@@ -49,6 +49,11 @@ pub struct Prefs {
     pub date_time_language: String,
     /// Saved preference for updating inserted date/time fields automatically (defaults to false).
     pub date_time_update: bool,
+    /// The Application ID of the application the person registered with their online reference
+    /// library (References › Insert Citation › Import from online library).
+    pub library_client_id: String,
+    /// Its Secret. Kept on this device only, never logged.
+    pub library_client_secret: String,
     /// Colours picked in the Colors dialog (More Colors…), most recent first (#606).
     pub recent_colors: Vec<String>,
     /// The font pickers' stars and Recently Used Fonts (the section at the top of the font list,
@@ -184,6 +189,8 @@ impl Default for Prefs {
             date_time_format: String::new(),
             date_time_language: String::new(),
             date_time_update: false,
+            library_client_id: String::new(),
+            library_client_secret: String::new(),
             recent_colors: Vec::new(),
             font_picker: craft::font_manager::picker::FontPickerSettings::default(),
             theme: theme::Appearance::default(),
