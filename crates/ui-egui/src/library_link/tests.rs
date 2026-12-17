@@ -136,3 +136,59 @@ fn cancelling_stops_the_wait() {
     assert_eq!(app.library.last, Some(json!({"cancelled": true})));
     assert!(app.run("ui.library.nope", json!({})).is_err());
 }
+
+fn scratch_dir(tag: &str) -> std::path::PathBuf {
+    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or_default();
+    let dir = std::env::temp_dir().join(format!("wordcraft-library-{tag}-{}-{nanos}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+#[test]
+fn references_that_arrived_before_a_restart_are_added_once_and_noted() {
+    let dir = scratch_dir("restart");
+    std::fs::write(dir.join("library-result.json"), "[{\"title\":\"Saved before the restart\",\"type\":\"book\",\"year\":2019}]").unwrap();
+    let mut app = WordApp::new(Session::new(Document::new()), Services::default());
+    app.library.state_dir = Some(dir.clone());
+    let ctx = egui::Context::default();
+    super::poll(&mut app, &ctx);
+    assert_eq!(app.session.doc.sources.len(), 1);
+    assert_eq!(app.session.doc.sources[0].title, "Saved before the restart");
+    assert!(!dir.join("library-result.json").exists(), "added once, then removed");
+    let note = std::fs::read_to_string(dir.join("library-last.txt")).unwrap();
+    assert!(note.contains('1'), "{note}");
+    assert!(app.status.as_ref().is_some_and(|s| s.text.contains('1')));
+    // Looking again finds nothing more to add.
+    super::poll(&mut app, &ctx);
+    assert_eq!(app.session.doc.sources.len(), 1);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_finished_sign_in_leaves_a_note_and_no_leftover_file() {
+    let base = fake_library("[{\"title\":\"One\",\"type\":\"book\"}]");
+    let port = free_port();
+    let dir = scratch_dir("note");
+    let mut app = WordApp::new(Session::new(Document::new()), Services::default());
+    app.library.state_dir = Some(dir.clone());
+    app.library.endpoints =
+        Endpoints { authorize: format!("{base}/authorize"), token: format!("{base}/token"), documents: format!("{base}/documents"), port };
+    app.library.opener = Some(Arc::new(move |url: &str| {
+        let state = url.split("state=").nth(1).unwrap_or_default().to_string();
+        std::thread::spawn(move || {
+            if let Ok(mut s) = TcpStream::connect(("127.0.0.1", port)) {
+                let _ = write!(s, "GET /callback?code=c&state={state} HTTP/1.1\r\nHost: localhost\r\n\r\n");
+                let mut answer = String::new();
+                let _ = s.read_to_string(&mut answer);
+            }
+        });
+    }));
+    let ctx = egui::Context::default();
+    app.run("ui.library.start", json!({"clientId": "id", "clientSecret": "secret"})).unwrap();
+    pump(&mut app, &ctx);
+    assert_eq!(app.session.doc.sources.len(), 1);
+    assert!(!dir.join("library-result.json").exists());
+    let note = std::fs::read_to_string(dir.join("library-last.txt")).unwrap();
+    assert!(note.contains('1') && !note.contains("secret"), "{note}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
